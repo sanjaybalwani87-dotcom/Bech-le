@@ -117,11 +117,9 @@
           </div>
 
           <div>
-            <label class="block text-xs font-semibold text-gray-700 mb-1">Photo Upload (Optional)</label>
-            <input id="ad-photo-file" type="file" accept="image/*" onchange="previewPhoto(event)"
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Gallery se Photo Chunein</label>
+            <input id="ad-photo-file" type="file" accept="image/*" onchange="previewAdPhoto(event)"
               class="w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold" />
-            <input id="ad-photo-url" type="url" placeholder="Ya direct photo link (ImgBB/Cloudinary)"
-              class="mt-2 w-full border border-gray-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500" />
             <img id="photo-preview" class="hidden mt-2 h-32 w-full object-cover rounded-xl border" />
           </div>
 
@@ -173,22 +171,34 @@
       <!-- Banners Management Tab -->
       <div id="admin-tab-banners" class="hidden space-y-3">
         <div class="bg-white rounded-2xl p-4 border shadow-sm">
-          <h3 class="text-sm font-bold mb-2">Naya Top Shop Banner Add Karein</h3>
-          <form onsubmit="addBanner(event)" class="space-y-2.5">
+          <div class="flex items-center justify-between mb-2">
+            <h3 id="banner-form-title" class="text-sm font-bold">Naya Top Shop Banner Add Karein</h3>
+            <button type="button" id="cancel-banner-edit" onclick="resetBannerForm()" class="hidden text-[11px] text-red-600 font-bold">Cancel</button>
+          </div>
+          <form onsubmit="saveBanner(event)" class="space-y-2.5">
+            <input type="hidden" id="b-edit-id" value="" />
             <input id="b-shop" type="text" required placeholder="Shop ka naam (jaise: Aayushi Super Mall)"
               class="w-full border rounded-xl px-3 py-2 text-xs" />
-            <input id="b-offer" type="text" required placeholder="Offer text (jaise: Winter Jacket ₹499 se shuru)"
+            <input id="b-offer" type="text" required placeholder="Offer text (jaise: ₹20 se item shuru)"
               class="w-full border rounded-xl px-3 py-2 text-xs" />
-            <input id="b-phone" type="tel" required placeholder="Shop WhatsApp number (10 digit)"
+            <input id="b-phone" type="tel" required pattern="[0-9]{10}" maxlength="10" placeholder="Shop WhatsApp number (10 digit)"
               class="w-full border rounded-xl px-3 py-2 text-xs" />
-            <input id="b-img" type="url" required placeholder="Banner Image URL (wide photo)"
-              class="w-full border rounded-xl px-3 py-2 text-xs" />
+
+            <!-- Direct Gallery Photo Picker for Banner -->
+            <div class="bg-gray-50 p-2.5 rounded-xl border border-dashed border-gray-300">
+              <label class="block text-[11px] font-bold text-gray-700 mb-1">Gallery se Banner Photo Chunein / Change Karein *</label>
+              <input id="b-img-file" type="file" accept="image/*" onchange="previewBannerPhoto(event)"
+                class="w-full text-xs text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:font-semibold" />
+              <img id="b-preview" class="hidden mt-2 h-28 w-full object-cover rounded-lg border" />
+              <p class="text-[10px] text-gray-500 mt-1">Photo apne-aap compress hokar save hogi.</p>
+            </div>
+
             <select id="b-days" class="w-full border rounded-xl px-3 py-2 text-xs bg-gray-50">
               <option value="7">7 Din ke liye active</option>
               <option value="15">15 Din ke liye active</option>
               <option value="30" selected>30 Din ke liye active</option>
             </select>
-            <button type="submit" class="w-full bg-green-600 text-white font-bold py-2.5 rounded-xl text-xs">
+            <button type="submit" id="banner-save-btn" class="w-full bg-green-600 text-white font-bold py-2.5 rounded-xl text-xs">
               + Banner Save Karein
             </button>
           </form>
@@ -203,7 +213,7 @@
   <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[90vh] overflow-y-auto">
       <div class="relative">
-        <img id="m-img" src="" class="w-full h-56 object-cover bg-gray-200" />
+        <img id="m-img" src="" onerror="this.src=window.DEFAULT_IMG" class="w-full h-56 object-cover bg-gray-200" />
         <button onclick="closeDetailModal()" class="absolute top-3 right-3 bg-black/60 text-white w-8 h-8 rounded-full font-bold">✕</button>
         <span id="m-badge" class="hidden absolute top-3 left-3 bg-yellow-400 text-black text-xs font-extrabold px-2.5 py-1 rounded-full shadow">★ TOP</span>
       </div>
@@ -251,12 +261,9 @@
 
   <!-- Firebase + App Script -->
   <script type="module">
-    // ==================== CONFIGURATION ====================
-    // 1. Live karne ke liye USE_FIREBASE ko true karein
-    // 2. Apna Firebase config neeche paste karein
     const USE_FIREBASE = false;
-    const ADMIN_PIN = "1234"; // Badal kar apna secret PIN rakhein
-    const OWNER_WHATSAPP = "919313879298"; // Boost plan enquiry ke liye
+    const ADMIN_PIN = "1234";
+    const OWNER_WHATSAPP = "919313879298";
 
     const firebaseConfig = {
       apiKey: "YOUR_API_KEY",
@@ -267,7 +274,6 @@
       appId: "YOUR_APP_ID"
     };
 
-    // Firebase imports (loaded dynamically only if enabled)
     let db = null, fb = null;
     if (USE_FIREBASE) {
       const appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
@@ -276,7 +282,6 @@
       db = fb.getFirestore(app);
     }
 
-    // ==================== CONSTANTS & STATE ====================
     const CATEGORIES = [
       { id: "all", label: "Sabhi" },
       { id: "job", label: "💼 Jobs & Staff" },
@@ -286,15 +291,17 @@
       { id: "other", label: "📦 Others" }
     ];
 
-    const DEFAULT_IMG = "https://via.placeholder.com/600x400/e5e7eb/4b5563?text=Bech+Le";
+    window.DEFAULT_IMG = "https://via.placeholder.com/600x400/e5e7eb/4b5563?text=Bech+Le";
+    window.DEFAULT_BANNER = "https://via.placeholder.com/800x360/312e81/fde047?text=Promote+Your+Shop+Here";
+
     let selectedCategory = "all";
     let currentAds = [];
     let currentBanners = [];
-    let uploadedBase64 = "";
+    let adPhotoBase64 = "";
+    let bannerPhotoBase64 = "";
     let slideIndex = 0;
     let slideTimer = null;
 
-    // Sample data for instant local preview
     const SEED_ADS = [
       {
         id: "seed1",
@@ -340,14 +347,31 @@
         id: "b2",
         shopName: "Aayushi Super Mall",
         offerText: "Kapde, Bartan & Plastic Saman — Best Local Rates",
-        imageUrl: "https://via.placeholder.com/800x360/0f766e/ffffff?text=Shop+Offers+Banner+2",
+        imageUrl: "https://via.placeholder.com/800x360/0f766e/ffffff?text=Aayushi+Super+Mall",
         contactNumber: "9313879298",
         isActive: true,
         validUntil: Date.now() + 30 * 86400000
       }
     ];
 
-    // ==================== DATA LAYER ====================
+    // Image Compressor (Gallery se photo chhota aur fast karne ke liye)
+    function compressImage(file, maxW, quality, callback) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          callback(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
     async function loadData() {
       if (USE_FIREBASE) {
         const adsSnap = await fb.getDocs(fb.collection(db, "ads"));
@@ -370,12 +394,16 @@
 
     function saveLocal() {
       if (!USE_FIREBASE) {
-        localStorage.setItem("bechle_ads", JSON.stringify(currentAds));
-        localStorage.setItem("bechle_banners", JSON.stringify(currentBanners));
+        try {
+          localStorage.setItem("bechle_ads", JSON.stringify(currentAds));
+          localStorage.setItem("bechle_banners", JSON.stringify(currentBanners));
+        } catch (err) {
+          showToast("Storage full ho gaya! Purane banners/ads delete karein.");
+        }
       }
     }
 
-    // ==================== TOP BANNER SLIDER (10 SECONDS) ====================
+    // ==================== TOP BANNER SLIDER ====================
     function renderBanners() {
       const active = currentBanners.filter(b => b.isActive && (!b.validUntil || b.validUntil > Date.now()));
       const section = document.getElementById("banner-section");
@@ -390,8 +418,8 @@
 
       track.innerHTML = active.map(b => `
         <a href="https://wa.me/91${b.contactNumber}?text=${encodeURIComponent('Hello ' + b.shopName + ', maine Bech Le app par aapka offer dekha: ' + b.offerText)}"
-           target="_blank" class="relative w-full shrink-0 block h-40">
-          <img src="${b.imageUrl}" class="w-full h-full object-cover opacity-85" />
+           target="_blank" class="relative w-full shrink-0 block h-40 bg-indigo-950">
+          <img src="${b.imageUrl || window.DEFAULT_BANNER}" onerror="this.src=window.DEFAULT_BANNER" class="w-full h-full object-cover opacity-90" />
           <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-3">
             <span class="text-yellow-300 text-xs font-extrabold uppercase tracking-wide">${b.shopName}</span>
             <p class="text-white text-sm font-bold leading-snug">${b.offerText}</p>
@@ -410,7 +438,7 @@
         slideTimer = setInterval(() => {
           slideIndex = (slideIndex + 1) % active.length;
           updateSlide(active.length);
-        }, 10000); // Har 10 second me change
+        }, 10000);
       }
     }
 
@@ -459,7 +487,6 @@
         );
       }
 
-      // Featured/Top ads sabse upar, phir sabse naye free ads
       list.sort((a, b) => {
         const af = isCurrentlyFeatured(a) ? 1 : 0;
         const bf = isCurrentlyFeatured(b) ? 1 : 0;
@@ -483,7 +510,7 @@
         return `
           <div onclick="openDetail('${a.id}')" class="bg-white rounded-2xl overflow-hidden shadow-sm border ${top ? 'border-yellow-400 ring-1 ring-yellow-300' : 'border-gray-200'} cursor-pointer active:scale-[0.98] transition">
             <div class="relative h-28 bg-gray-200">
-              <img src="${a.photoUrl || DEFAULT_IMG}" class="w-full h-full object-cover" />
+              <img src="${a.photoUrl || window.DEFAULT_IMG}" onerror="this.src=window.DEFAULT_IMG" class="w-full h-full object-cover" />
               ${top ? `<span class="absolute top-1.5 left-1.5 bg-yellow-400 text-black text-[10px] font-black px-2 py-0.5 rounded-full shadow">★ TOP</span>` : ""}
             </div>
             <div class="p-2.5">
@@ -496,11 +523,10 @@
       }).join("");
     };
 
-    // ==================== AD DETAIL MODAL ====================
     window.openDetail = function (id) {
       const a = currentAds.find(x => x.id === id);
       if (!a) return;
-      document.getElementById("m-img").src = a.photoUrl || DEFAULT_IMG;
+      document.getElementById("m-img").src = a.photoUrl || window.DEFAULT_IMG;
       document.getElementById("m-title").textContent = a.title;
       document.getElementById("m-price").textContent = a.priceOrSalary;
       document.getElementById("m-meta").textContent = `📍 ${a.location} • ${a.category.toUpperCase()}`;
@@ -520,28 +546,15 @@
       document.getElementById("ad-price").placeholder = cat === "job" ? "₹8,000/month" : "₹15,000";
     };
 
-    window.previewPhoto = function (e) {
+    window.previewAdPhoto = function (e) {
       const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        // Compress image with canvas
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const maxW = 600;
-          const scale = Math.min(1, maxW / img.width);
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-          uploadedBase64 = canvas.toDataURL("image/jpeg", 0.65);
-          const prev = document.getElementById("photo-preview");
-          prev.src = uploadedBase64;
-          prev.classList.remove("hidden");
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
+      compressImage(file, 600, 0.65, (dataUrl) => {
+        adPhotoBase64 = dataUrl;
+        const prev = document.getElementById("photo-preview");
+        prev.src = dataUrl;
+        prev.classList.remove("hidden");
+      });
     };
 
     window.submitNewAd = async function (e) {
@@ -553,8 +566,8 @@
         location: document.getElementById("ad-location").value.trim(),
         contactNumber: document.getElementById("ad-phone").value.trim(),
         description: document.getElementById("ad-desc").value.trim(),
-        photoUrl: document.getElementById("ad-photo-url").value.trim() || uploadedBase64 || DEFAULT_IMG,
-        status: "pending", // Admin approval ke baad live hoga
+        photoUrl: adPhotoBase64 || window.DEFAULT_IMG,
+        status: "pending",
         isFeatured: false,
         featuredUntil: null,
         createdAt: Date.now()
@@ -570,11 +583,92 @@
       currentAds.unshift(newAd);
       saveLocal();
       e.target.reset();
-      uploadedBase64 = "";
+      adPhotoBase64 = "";
       document.getElementById("photo-preview").classList.add("hidden");
       showToast("Ad review ke liye bhej diya gaya! Approval ke baad live hoga.");
       renderAdmin();
       switchView("home");
+    };
+
+    // ==================== ADMIN BANNERS (GALLERY UPLOAD + EDIT) ====================
+    window.previewBannerPhoto = function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImage(file, 800, 0.65, (dataUrl) => {
+        bannerPhotoBase64 = dataUrl;
+        const prev = document.getElementById("b-preview");
+        prev.src = dataUrl;
+        prev.classList.remove("hidden");
+      });
+    };
+
+    window.editBanner = function (id) {
+      const b = currentBanners.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById("b-edit-id").value = b.id;
+      document.getElementById("b-shop").value = b.shopName;
+      document.getElementById("b-offer").value = b.offerText;
+      document.getElementById("b-phone").value = b.contactNumber;
+      bannerPhotoBase64 = b.imageUrl || "";
+      const prev = document.getElementById("b-preview");
+      if (bannerPhotoBase64) {
+        prev.src = bannerPhotoBase64;
+        prev.classList.remove("hidden");
+      }
+      document.getElementById("banner-form-title").textContent = "Banner Edit / Photo Change Karein";
+      document.getElementById("banner-save-btn").textContent = "✓ Changes Update Karein";
+      document.getElementById("cancel-banner-edit").classList.remove("hidden");
+      window.scrollTo(0, 0);
+    };
+
+    window.resetBannerForm = function () {
+      document.getElementById("b-edit-id").value = "";
+      document.getElementById("b-shop").value = "";
+      document.getElementById("b-offer").value = "";
+      document.getElementById("b-phone").value = "";
+      document.getElementById("b-img-file").value = "";
+      bannerPhotoBase64 = "";
+      document.getElementById("b-preview").classList.add("hidden");
+      document.getElementById("banner-form-title").textContent = "Naya Top Shop Banner Add Karein";
+      document.getElementById("banner-save-btn").textContent = "+ Banner Save Karein";
+      document.getElementById("cancel-banner-edit").classList.add("hidden");
+    };
+
+    window.saveBanner = async function (e) {
+      e.preventDefault();
+      const editId = document.getElementById("b-edit-id").value;
+      const days = Number(document.getElementById("b-days").value);
+      const data = {
+        shopName: document.getElementById("b-shop").value.trim(),
+        offerText: document.getElementById("b-offer").value.trim(),
+        contactNumber: document.getElementById("b-phone").value.trim(),
+        imageUrl: bannerPhotoBase64 || window.DEFAULT_BANNER,
+        isActive: true,
+        validUntil: Date.now() + days * 86400000
+      };
+
+      if (editId) {
+        const idx = currentBanners.findIndex(x => x.id === editId);
+        if (idx !== -1) {
+          currentBanners[idx] = { ...currentBanners[idx], ...data };
+          if (USE_FIREBASE) await fb.updateDoc(fb.doc(db, "banners", editId), data);
+        }
+        showToast("Banner update ho gaya!");
+      } else {
+        if (USE_FIREBASE) {
+          const ref = await fb.addDoc(fb.collection(db, "banners"), data);
+          data.id = ref.id;
+        } else {
+          data.id = "b_" + Date.now();
+        }
+        currentBanners.unshift(data);
+        showToast("Naya Top Banner add ho gaya!");
+      }
+
+      saveLocal();
+      resetBannerForm();
+      renderBanners();
+      renderAdmin();
     };
 
     // ==================== ADMIN ACTIONS ====================
@@ -608,7 +702,7 @@
       document.getElementById("admin-tab-pending").innerHTML = pending.length ? pending.map(a => `
         <div class="bg-white rounded-2xl p-3 border shadow-sm">
           <div class="flex gap-3">
-            <img src="${a.photoUrl || DEFAULT_IMG}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+            <img src="${a.photoUrl || window.DEFAULT_IMG}" onerror="this.src=window.DEFAULT_IMG" class="w-16 h-16 rounded-xl object-cover shrink-0" />
             <div class="flex-1 min-w-0">
               <p class="text-xs font-bold text-gray-800 truncate">${a.title}</p>
               <p class="text-xs font-black text-indigo-700">${a.priceOrSalary}</p>
@@ -644,12 +738,13 @@
       }).join("") : `<p class="text-center text-xs text-gray-500 bg-white p-6 rounded-2xl border">Abhi koi live ad nahi hai.</p>`;
 
       document.getElementById("admin-banners-list").innerHTML = currentBanners.map(b => `
-        <div class="bg-white rounded-2xl p-3 border flex items-center gap-3 shadow-sm">
-          <img src="${b.imageUrl}" class="w-16 h-12 rounded-lg object-cover shrink-0" />
+        <div class="bg-white rounded-2xl p-3 border flex items-center gap-2 shadow-sm">
+          <img src="${b.imageUrl || window.DEFAULT_BANNER}" onerror="this.src=window.DEFAULT_BANNER" class="w-16 h-12 rounded-lg object-cover shrink-0 bg-gray-200" />
           <div class="flex-1 min-w-0">
             <p class="text-xs font-bold truncate">${b.shopName}</p>
             <p class="text-[10px] text-gray-500 truncate">${b.offerText}</p>
           </div>
+          <button onclick="editBanner('${b.id}')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-indigo-100 text-indigo-700">Edit</button>
           <button onclick="toggleBanner('${b.id}')" class="text-[10px] font-bold px-2 py-1 rounded-lg ${b.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}">
             ${b.isActive ? 'ON' : 'OFF'}
           </button>
@@ -691,31 +786,6 @@
       renderAdmin();
     };
 
-    window.addBanner = async function (e) {
-      e.preventDefault();
-      const days = Number(document.getElementById("b-days").value);
-      const b = {
-        shopName: document.getElementById("b-shop").value.trim(),
-        offerText: document.getElementById("b-offer").value.trim(),
-        contactNumber: document.getElementById("b-phone").value.trim(),
-        imageUrl: document.getElementById("b-img").value.trim(),
-        isActive: true,
-        validUntil: Date.now() + days * 86400000
-      };
-      if (USE_FIREBASE) {
-        const ref = await fb.addDoc(fb.collection(db, "banners"), b);
-        b.id = ref.id;
-      } else {
-        b.id = "b_" + Date.now();
-      }
-      currentBanners.unshift(b);
-      saveLocal();
-      e.target.reset();
-      showToast("Top Banner add ho gaya!");
-      renderBanners();
-      renderAdmin();
-    };
-
     window.toggleBanner = async function (id) {
       const b = currentBanners.find(x => x.id === id);
       if (!b) return;
@@ -734,7 +804,6 @@
       renderAdmin();
     };
 
-    // ==================== NAVIGATION & TOAST ====================
     window.switchView = function (v) {
       ["home", "post", "admin"].forEach(sec => {
         document.getElementById(`view-${sec}`).classList.toggle("hidden", sec !== v);
