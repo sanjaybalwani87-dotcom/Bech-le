@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bech Le - Buy, Sell & Jobs</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { -webkit-tap-highlight-color: transparent; background: #f3f4f6; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .banner-track { transition: transform 0.5s ease-in-out; }
+  </style>
+</head>
+<body class="font-sans text-gray-800 pb-20">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-indigo-700 text-white shadow-md">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2 cursor-pointer" onclick="switchView('home')">
+        <span class="bg-yellow-400 text-indigo-900 font-black text-lg px-2 py-0.5 rounded-lg">BL</span>
+        <div>
+          <h1 class="text-lg font-extrabold leading-none tracking-tight">Bech Le</h1>
+          <p class="text-[10px] text-indigo-200 leading-tight">Local Buy • Sell • Jobs</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openAdminGate()" class="text-xs bg-indigo-800 hover:bg-indigo-900 px-3 py-1.5 rounded-full font-semibold border border-indigo-500">
+          Admin
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main App Container -->
+  <main class="max-w-lg mx-auto">
+
+    <!-- ==================== HOME VIEW ==================== -->
+    <section id="view-home" class="block">
+
+      <!-- 10-Second Auto-Changing Shop Banner Slider -->
+      <div id="banner-section" class="px-3 pt-3">
+        <div class="relative overflow-hidden rounded-2xl shadow-md bg-gray-900">
+          <div id="banner-track" class="banner-track flex w-full"></div>
+          <div id="banner-dots" class="absolute bottom-2 left-0 right-0 flex justify-center gap-1.5"></div>
+          <span class="absolute top-2 right-2 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded-full">Sponsored</span>
+        </div>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="px-3 pt-3">
+        <input id="search-input" type="text" oninput="renderAds()" placeholder="Search mobile, bike, makan, staff..."
+          class="w-full bg-white border border-gray-300 rounded-xl px-4 py-2.5 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+
+      <!-- Categories -->
+      <div class="px-3 pt-3">
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="category-bar"></div>
+      </div>
+
+      <!-- Ads Grid -->
+      <div class="px-3 pt-2">
+        <div class="flex items-center justify-between mb-2">
+          <h2 id="feed-heading" class="text-sm font-bold text-gray-700">Fresh Listings</h2>
+          <span id="ads-count" class="text-xs text-gray-500">0 ads</span>
+        </div>
+        <div id="ads-grid" class="grid grid-cols-2 gap-3"></div>
+        <div id="empty-ads" class="hidden text-center py-10 bg-white rounded-2xl border border-dashed border-gray-300">
+          <p class="text-sm font-semibold text-gray-500">Abhi is category me koi ad nahi hai.</p>
+          <button onclick="switchView('post')" class="mt-3 bg-indigo-600 text-white text-xs font-bold px-4 py-2 rounded-xl">+ Pehla Ad Dalein</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== POST AD VIEW ==================== -->
+    <section id="view-post" class="hidden px-3 pt-3">
+      <div class="bg-white rounded-2xl shadow-sm p-4 border border-gray-200">
+        <h2 class="text-lg font-bold text-gray-800 mb-1">Naya Ad Dalein (Free)</h2>
+        <p class="text-xs text-gray-500 mb-4">Submit karne ke baad Admin approval milte hi aapka ad live ho jayega.</p>
+
+        <form id="post-ad-form" onsubmit="submitNewAd(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Category *</label>
+            <select id="ad-category" required onchange="updatePriceLabel()"
+              class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm bg-gray-50 focus:ring-2 focus:ring-indigo-500">
+              <option value="job">Jobs & Staff (Ladka / Ladki)</option>
+              <option value="vehicle">Vehicles (Bike / Car / Tempo)</option>
+              <option value="property">Property (Makan / Jameen / Dukaan)</option>
+              <option value="household">Ghar ka Saman (Furniture / TV / Fridge)</option>
+              <option value="other">Others</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Title *</label>
+            <input id="ad-title" type="text" required placeholder="Jaise: Dukaan ke liye ladki staff chahiye"
+              class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label id="price-label" class="block text-xs font-semibold text-gray-700 mb-1">Salary / Price *</label>
+              <input id="ad-price" type="text" required placeholder="₹8,000/month"
+                class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 mb-1">Area / Gaon *</label>
+              <input id="ad-location" type="text" required placeholder="Prantij / Himmatnagar"
+                class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Phone / WhatsApp Number *</label>
+            <input id="ad-phone" type="tel" required pattern="[0-9]{10}" maxlength="10" placeholder="10 digit mobile number"
+              class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Photo Upload (Optional)</label>
+            <input id="ad-photo-file" type="file" accept="image/*" onchange="previewPhoto(event)"
+              class="w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold" />
+            <input id="ad-photo-url" type="url" placeholder="Ya direct photo link (ImgBB/Cloudinary)"
+              class="mt-2 w-full border border-gray-300 rounded-xl px-3 py-2 text-xs focus:ring-2 focus:ring-indigo-500" />
+            <img id="photo-preview" class="hidden mt-2 h-32 w-full object-cover rounded-xl border" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Poori Detail *</label>
+            <textarea id="ad-desc" rows="3" required placeholder="Model year, timing, size, condition wagairah likhein..."
+              class="w-full border border-gray-300 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+
+          <button type="submit" id="submit-btn"
+            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl shadow-md text-sm">
+            Ad Submit Karein (Approval ke liye)
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN PANEL VIEW ==================== -->
+    <section id="view-admin" class="hidden px-3 pt-3">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-gray-800">Admin Panel</h2>
+          <p class="text-[11px] text-gray-500">Approval, Top/Featured Boost & Top Banners</p>
+        </div>
+        <button onclick="switchView('home')" class="text-xs font-bold text-indigo-700 bg-indigo-100 px-3 py-1.5 rounded-lg">
+          ← App par wapas
+        </button>
+      </div>
+
+      <!-- Admin Sub-Tabs -->
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <button onclick="switchAdminTab('pending')" id="tab-pending" class="py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">
+          Pending (<span id="pending-count">0</span>)
+        </button>
+        <button onclick="switchAdminTab('live')" id="tab-live" class="py-2 rounded-xl text-xs font-bold bg-white text-gray-700 border">
+          Live (<span id="live-count">0</span>)
+        </button>
+        <button onclick="switchAdminTab('banners')" id="tab-banners" class="py-2 rounded-xl text-xs font-bold bg-white text-gray-700 border">
+          Banners (<span id="banner-count">0</span>)
+        </button>
+      </div>
+
+      <!-- Pending Ads Tab -->
+      <div id="admin-tab-pending" class="space-y-3"></div>
+
+      <!-- Live Ads Tab -->
+      <div id="admin-tab-live" class="hidden space-y-3"></div>
+
+      <!-- Banners Management Tab -->
+      <div id="admin-tab-banners" class="hidden space-y-3">
+        <div class="bg-white rounded-2xl p-4 border shadow-sm">
+          <h3 class="text-sm font-bold mb-2">Naya Top Shop Banner Add Karein</h3>
+          <form onsubmit="addBanner(event)" class="space-y-2.5">
+            <input id="b-shop" type="text" required placeholder="Shop ka naam (jaise: Aayushi Super Mall)"
+              class="w-full border rounded-xl px-3 py-2 text-xs" />
+            <input id="b-offer" type="text" required placeholder="Offer text (jaise: Winter Jacket ₹499 se shuru)"
+              class="w-full border rounded-xl px-3 py-2 text-xs" />
+            <input id="b-phone" type="tel" required placeholder="Shop WhatsApp number (10 digit)"
+              class="w-full border rounded-xl px-3 py-2 text-xs" />
+            <input id="b-img" type="url" required placeholder="Banner Image URL (wide photo)"
+              class="w-full border rounded-xl px-3 py-2 text-xs" />
+            <select id="b-days" class="w-full border rounded-xl px-3 py-2 text-xs bg-gray-50">
+              <option value="7">7 Din ke liye active</option>
+              <option value="15">15 Din ke liye active</option>
+              <option value="30" selected>30 Din ke liye active</option>
+            </select>
+            <button type="submit" class="w-full bg-green-600 text-white font-bold py-2.5 rounded-xl text-xs">
+              + Banner Save Karein
+            </button>
+          </form>
+        </div>
+        <div id="admin-banners-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Ad Detail Modal -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl max-h-[90vh] overflow-y-auto">
+      <div class="relative">
+        <img id="m-img" src="" class="w-full h-56 object-cover bg-gray-200" />
+        <button onclick="closeDetailModal()" class="absolute top-3 right-3 bg-black/60 text-white w-8 h-8 rounded-full font-bold">✕</button>
+        <span id="m-badge" class="hidden absolute top-3 left-3 bg-yellow-400 text-black text-xs font-extrabold px-2.5 py-1 rounded-full shadow">★ TOP</span>
+      </div>
+      <div class="p-4">
+        <div class="flex items-start justify-between gap-2">
+          <h3 id="m-title" class="text-lg font-extrabold text-gray-900"></h3>
+          <span id="m-price" class="text-indigo-700 font-black text-base whitespace-nowrap"></span>
+        </div>
+        <p id="m-meta" class="text-xs text-gray-500 mt-1"></p>
+        <div class="mt-3 p-3 bg-gray-50 rounded-xl border text-sm text-gray-700 whitespace-pre-line" id="m-desc"></div>
+
+        <div class="grid grid-cols-2 gap-2 mt-4">
+          <a id="m-call" href="#" class="text-center bg-indigo-600 text-white font-bold py-3 rounded-xl text-sm">📞 Call Karein</a>
+          <a id="m-wa" href="#" target="_blank" class="text-center bg-green-600 text-white font-bold py-3 rounded-xl text-sm">💬 WhatsApp</a>
+        </div>
+
+        <a id="m-boost-wa" href="#" target="_blank"
+          class="block text-center mt-2 bg-yellow-100 border border-yellow-400 text-yellow-900 font-bold py-2.5 rounded-xl text-xs">
+          ★ Apna Ad Sabse Upar Dikhayein (Paid Plan)
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Message -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-gray-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg"></div>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-gray-200 shadow-lg">
+    <div class="max-w-lg mx-auto grid grid-cols-3 text-center py-2">
+      <button onclick="switchView('home')" id="nav-home" class="flex flex-col items-center text-indigo-700 font-bold text-[11px]">
+        <span class="text-lg leading-none">🏠</span>
+        <span>Home</span>
+      </button>
+      <button onclick="switchView('post')" id="nav-post" class="flex flex-col items-center">
+        <span class="-mt-5 bg-yellow-400 text-indigo-900 border-4 border-white w-12 h-12 rounded-full flex items-center justify-center text-2xl font-black shadow-md">+</span>
+        <span class="text-[11px] font-bold text-gray-700">Post Ad</span>
+      </button>
+      <button onclick="openAdminGate()" id="nav-admin" class="flex flex-col items-center text-gray-500 font-semibold text-[11px]">
+        <span class="text-lg leading-none">🛡️</span>
+        <span>Admin</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Firebase + App Script -->
+  <script type="module">
+    // ==================== CONFIGURATION ====================
+    // 1. Live karne ke liye USE_FIREBASE ko true karein
+    // 2. Apna Firebase config neeche paste karein
+    const USE_FIREBASE = false;
+    const ADMIN_PIN = "1234"; // Badal kar apna secret PIN rakhein
+    const OWNER_WHATSAPP = "919313879298"; // Boost plan enquiry ke liye
+
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    // Firebase imports (loaded dynamically only if enabled)
+    let db = null, fb = null;
+    if (USE_FIREBASE) {
+      const appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+      fb = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+      const app = appMod.initializeApp(firebaseConfig);
+      db = fb.getFirestore(app);
+    }
+
+    // ==================== CONSTANTS & STATE ====================
+    const CATEGORIES = [
+      { id: "all", label: "Sabhi" },
+      { id: "job", label: "💼 Jobs & Staff" },
+      { id: "vehicle", label: "🏍️ Vehicles" },
+      { id: "property", label: "🏠 Property" },
+      { id: "household", label: "🛋️ Ghar ka Saman" },
+      { id: "other", label: "📦 Others" }
+    ];
+
+    const DEFAULT_IMG = "https://via.placeholder.com/600x400/e5e7eb/4b5563?text=Bech+Le";
+    let selectedCategory = "all";
+    let currentAds = [];
+    let currentBanners = [];
+    let uploadedBase64 = "";
+    let slideIndex = 0;
+    let slideTimer = null;
+
+    // Sample data for instant local preview
+    const SEED_ADS = [
+      {
+        id: "seed1",
+        category: "job",
+        title: "Shop ke liye ladka staff chahiye",
+        priceOrSalary: "₹9,000/month",
+        location: "Prantij",
+        contactNumber: "9313879298",
+        description: "Timing: 9:00 AM se 8:30 PM. Monday off. Immediate joining.",
+        photoUrl: "https://via.placeholder.com/600x400/dbeafe/1e40af?text=Staff+Required",
+        status: "approved",
+        isFeatured: true,
+        featuredUntil: Date.now() + 7 * 86400000,
+        createdAt: Date.now() - 100000
+      },
+      {
+        id: "seed2",
+        category: "vehicle",
+        title: "Hero Splendor+ Good Condition",
+        priceOrSalary: "₹32,000",
+        location: "Himmatnagar",
+        contactNumber: "9313879298",
+        description: "Self start, clear papers, good mileage. Direct owner.",
+        photoUrl: "https://via.placeholder.com/600x400/dcfce7/166534?text=Bike+For+Sale",
+        status: "approved",
+        isFeatured: false,
+        featuredUntil: null,
+        createdAt: Date.now() - 200000
+      }
+    ];
+
+    const SEED_BANNERS = [
+      {
+        id: "b1",
+        shopName: "Bech Le Promotion",
+        offerText: "Apni shop ka ad yahan lagwayein — har 10 second me change!",
+        imageUrl: "https://via.placeholder.com/800x360/312e81/fde047?text=Promote+Your+Shop+Here",
+        contactNumber: "9313879298",
+        isActive: true,
+        validUntil: Date.now() + 30 * 86400000
+      },
+      {
+        id: "b2",
+        shopName: "Aayushi Super Mall",
+        offerText: "Kapde, Bartan & Plastic Saman — Best Local Rates",
+        imageUrl: "https://via.placeholder.com/800x360/0f766e/ffffff?text=Shop+Offers+Banner+2",
+        contactNumber: "9313879298",
+        isActive: true,
+        validUntil: Date.now() + 30 * 86400000
+      }
+    ];
+
+    // ==================== DATA LAYER ====================
+    async function loadData() {
+      if (USE_FIREBASE) {
+        const adsSnap = await fb.getDocs(fb.collection(db, "ads"));
+        currentAds = adsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        const bSnap = await fb.getDocs(fb.collection(db, "banners"));
+        currentBanners = bSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      } else {
+        const savedAds = localStorage.getItem("bechle_ads");
+        const savedBanners = localStorage.getItem("bechle_banners");
+        currentAds = savedAds ? JSON.parse(savedAds) : SEED_ADS;
+        currentBanners = savedBanners ? JSON.parse(savedBanners) : SEED_BANNERS;
+        if (!savedAds) localStorage.setItem("bechle_ads", JSON.stringify(currentAds));
+        if (!savedBanners) localStorage.setItem("bechle_banners", JSON.stringify(currentBanners));
+      }
+      renderBanners();
+      renderCategories();
+      renderAds();
+      renderAdmin();
+    }
+
+    function saveLocal() {
+      if (!USE_FIREBASE) {
+        localStorage.setItem("bechle_ads", JSON.stringify(currentAds));
+        localStorage.setItem("bechle_banners", JSON.stringify(currentBanners));
+      }
+    }
+
+    // ==================== TOP BANNER SLIDER (10 SECONDS) ====================
+    function renderBanners() {
+      const active = currentBanners.filter(b => b.isActive && (!b.validUntil || b.validUntil > Date.now()));
+      const section = document.getElementById("banner-section");
+      const track = document.getElementById("banner-track");
+      const dots = document.getElementById("banner-dots");
+
+      if (!active.length) {
+        section.classList.add("hidden");
+        return;
+      }
+      section.classList.remove("hidden");
+
+      track.innerHTML = active.map(b => `
+        <a href="https://wa.me/91${b.contactNumber}?text=${encodeURIComponent('Hello ' + b.shopName + ', maine Bech Le app par aapka offer dekha: ' + b.offerText)}"
+           target="_blank" class="relative w-full shrink-0 block h-40">
+          <img src="${b.imageUrl}" class="w-full h-full object-cover opacity-85" />
+          <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-3">
+            <span class="text-yellow-300 text-xs font-extrabold uppercase tracking-wide">${b.shopName}</span>
+            <p class="text-white text-sm font-bold leading-snug">${b.offerText}</p>
+          </div>
+        </a>
+      `).join("");
+
+      dots.innerHTML = active.map((_, i) => `
+        <span class="h-1.5 rounded-full transition-all ${i === 0 ? 'w-5 bg-yellow-400' : 'w-1.5 bg-white/60'}"></span>
+      `).join("");
+
+      slideIndex = 0;
+      updateSlide(active.length);
+      if (slideTimer) clearInterval(slideTimer);
+      if (active.length > 1) {
+        slideTimer = setInterval(() => {
+          slideIndex = (slideIndex + 1) % active.length;
+          updateSlide(active.length);
+        }, 10000); // Har 10 second me change
+      }
+    }
+
+    function updateSlide(total) {
+      const track = document.getElementById("banner-track");
+      const dots = document.getElementById("banner-dots").children;
+      track.style.transform = `translateX(-${slideIndex * 100}%)`;
+      for (let i = 0; i < total; i++) {
+        if (!dots[i]) continue;
+        dots[i].className = `h-1.5 rounded-full transition-all ${i === slideIndex ? 'w-5 bg-yellow-400' : 'w-1.5 bg-white/60'}`;
+      }
+    }
+
+    // ==================== CATEGORIES & ADS FEED ====================
+    function renderCategories() {
+      const bar = document.getElementById("category-bar");
+      bar.innerHTML = CATEGORIES.map(c => `
+        <button onclick="selectCategory('${c.id}')"
+          class="whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold border transition
+          ${selectedCategory === c.id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-700 border-gray-300'}">
+          ${c.label}
+        </button>
+      `).join("");
+    }
+
+    window.selectCategory = function (id) {
+      selectedCategory = id;
+      renderCategories();
+      renderAds();
+    };
+
+    function isCurrentlyFeatured(ad) {
+      return ad.isFeatured && (!ad.featuredUntil || ad.featuredUntil > Date.now());
+    }
+
+    window.renderAds = function () {
+      const q = document.getElementById("search-input").value.trim().toLowerCase();
+      let list = currentAds.filter(a => a.status === "approved");
+
+      if (selectedCategory !== "all") list = list.filter(a => a.category === selectedCategory);
+      if (q) {
+        list = list.filter(a =>
+          (a.title || "").toLowerCase().includes(q) ||
+          (a.location || "").toLowerCase().includes(q) ||
+          (a.description || "").toLowerCase().includes(q)
+        );
+      }
+
+      // Featured/Top ads sabse upar, phir sabse naye free ads
+      list.sort((a, b) => {
+        const af = isCurrentlyFeatured(a) ? 1 : 0;
+        const bf = isCurrentlyFeatured(b) ? 1 : 0;
+        if (af !== bf) return bf - af;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      document.getElementById("ads-count").textContent = `${list.length} ads`;
+      const grid = document.getElementById("ads-grid");
+      const empty = document.getElementById("empty-ads");
+
+      if (!list.length) {
+        grid.innerHTML = "";
+        empty.classList.remove("hidden");
+        return;
+      }
+      empty.classList.add("hidden");
+
+      grid.innerHTML = list.map(a => {
+        const top = isCurrentlyFeatured(a);
+        return `
+          <div onclick="openDetail('${a.id}')" class="bg-white rounded-2xl overflow-hidden shadow-sm border ${top ? 'border-yellow-400 ring-1 ring-yellow-300' : 'border-gray-200'} cursor-pointer active:scale-[0.98] transition">
+            <div class="relative h-28 bg-gray-200">
+              <img src="${a.photoUrl || DEFAULT_IMG}" class="w-full h-full object-cover" />
+              ${top ? `<span class="absolute top-1.5 left-1.5 bg-yellow-400 text-black text-[10px] font-black px-2 py-0.5 rounded-full shadow">★ TOP</span>` : ""}
+            </div>
+            <div class="p-2.5">
+              <p class="text-sm font-black text-indigo-700 leading-tight">${a.priceOrSalary}</p>
+              <h3 class="text-xs font-bold text-gray-800 line-clamp-2 mt-0.5 leading-snug">${a.title}</h3>
+              <p class="text-[10px] text-gray-500 mt-1.5 truncate">📍 ${a.location}</p>
+            </div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    // ==================== AD DETAIL MODAL ====================
+    window.openDetail = function (id) {
+      const a = currentAds.find(x => x.id === id);
+      if (!a) return;
+      document.getElementById("m-img").src = a.photoUrl || DEFAULT_IMG;
+      document.getElementById("m-title").textContent = a.title;
+      document.getElementById("m-price").textContent = a.priceOrSalary;
+      document.getElementById("m-meta").textContent = `📍 ${a.location} • ${a.category.toUpperCase()}`;
+      document.getElementById("m-desc").textContent = a.description;
+      document.getElementById("m-badge").classList.toggle("hidden", !isCurrentlyFeatured(a));
+      document.getElementById("m-call").href = `tel:${a.contactNumber}`;
+      document.getElementById("m-wa").href = `https://wa.me/91${a.contactNumber}?text=${encodeURIComponent('Hello, maine Bech Le app par aapka ad dekha: ' + a.title)}`;
+      document.getElementById("m-boost-wa").href = `https://wa.me/${OWNER_WHATSAPP}?text=${encodeURIComponent('Mujhe apna ad TOP/Featured karwana hai: ' + a.title + ' (ID: ' + a.id + ')')}`;
+      document.getElementById("detail-modal").classList.remove("hidden");
+    };
+    window.closeDetailModal = () => document.getElementById("detail-modal").classList.add("hidden");
+
+    // ==================== POST AD ====================
+    window.updatePriceLabel = function () {
+      const cat = document.getElementById("ad-category").value;
+      document.getElementById("price-label").textContent = cat === "job" ? "Salary *" : "Price *";
+      document.getElementById("ad-price").placeholder = cat === "job" ? "₹8,000/month" : "₹15,000";
+    };
+
+    window.previewPhoto = function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        // Compress image with canvas
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 600;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          uploadedBase64 = canvas.toDataURL("image/jpeg", 0.65);
+          const prev = document.getElementById("photo-preview");
+          prev.src = uploadedBase64;
+          prev.classList.remove("hidden");
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.submitNewAd = async function (e) {
+      e.preventDefault();
+      const newAd = {
+        category: document.getElementById("ad-category").value,
+        title: document.getElementById("ad-title").value.trim(),
+        priceOrSalary: document.getElementById("ad-price").value.trim(),
+        location: document.getElementById("ad-location").value.trim(),
+        contactNumber: document.getElementById("ad-phone").value.trim(),
+        description: document.getElementById("ad-desc").value.trim(),
+        photoUrl: document.getElementById("ad-photo-url").value.trim() || uploadedBase64 || DEFAULT_IMG,
+        status: "pending", // Admin approval ke baad live hoga
+        isFeatured: false,
+        featuredUntil: null,
+        createdAt: Date.now()
+      };
+
+      if (USE_FIREBASE) {
+        const ref = await fb.addDoc(fb.collection(db, "ads"), newAd);
+        newAd.id = ref.id;
+      } else {
+        newAd.id = "ad_" + Date.now();
+      }
+
+      currentAds.unshift(newAd);
+      saveLocal();
+      e.target.reset();
+      uploadedBase64 = "";
+      document.getElementById("photo-preview").classList.add("hidden");
+      showToast("Ad review ke liye bhej diya gaya! Approval ke baad live hoga.");
+      renderAdmin();
+      switchView("home");
+    };
+
+    // ==================== ADMIN ACTIONS ====================
+    window.openAdminGate = function () {
+      const pin = prompt("Admin PIN dalein (Demo PIN: 1234):");
+      if (pin === ADMIN_PIN) {
+        renderAdmin();
+        switchView("admin");
+      } else if (pin !== null) {
+        showToast("Galat PIN!");
+      }
+    };
+
+    window.switchAdminTab = function (tab) {
+      ["pending", "live", "banners"].forEach(t => {
+        document.getElementById(`admin-tab-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`tab-${t}`).className = t === tab
+          ? "py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white"
+          : "py-2 rounded-xl text-xs font-bold bg-white text-gray-700 border";
+      });
+    };
+
+    window.renderAdmin = function () {
+      const pending = currentAds.filter(a => a.status === "pending");
+      const live = currentAds.filter(a => a.status === "approved");
+
+      document.getElementById("pending-count").textContent = pending.length;
+      document.getElementById("live-count").textContent = live.length;
+      document.getElementById("banner-count").textContent = currentBanners.length;
+
+      document.getElementById("admin-tab-pending").innerHTML = pending.length ? pending.map(a => `
+        <div class="bg-white rounded-2xl p-3 border shadow-sm">
+          <div class="flex gap-3">
+            <img src="${a.photoUrl || DEFAULT_IMG}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-bold text-gray-800 truncate">${a.title}</p>
+              <p class="text-xs font-black text-indigo-700">${a.priceOrSalary}</p>
+              <p class="text-[11px] text-gray-500">📍 ${a.location} • 📞 ${a.contactNumber}</p>
+            </div>
+          </div>
+          <p class="text-[11px] text-gray-600 mt-2 bg-gray-50 p-2 rounded-lg">${a.description}</p>
+          <div class="grid grid-cols-2 gap-2 mt-2">
+            <button onclick="approveAd('${a.id}')" class="bg-green-600 text-white text-xs font-bold py-2 rounded-xl">✓ Approve</button>
+            <button onclick="deleteAd('${a.id}')" class="bg-red-600 text-white text-xs font-bold py-2 rounded-xl">✕ Reject / Delete</button>
+          </div>
+        </div>
+      `).join("") : `<p class="text-center text-xs text-gray-500 bg-white p-6 rounded-2xl border">Koi pending ad nahi hai.</p>`;
+
+      document.getElementById("admin-tab-live").innerHTML = live.length ? live.map(a => {
+        const top = isCurrentlyFeatured(a);
+        return `
+          <div class="bg-white rounded-2xl p-3 border ${top ? 'border-yellow-400' : ''} shadow-sm">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <p class="text-xs font-bold text-gray-800">${top ? '★ [TOP] ' : ''}${a.title}</p>
+                <p class="text-[11px] text-gray-500">${a.priceOrSalary} • 📍 ${a.location} • 📞 ${a.contactNumber}</p>
+              </div>
+              <button onclick="deleteAd('${a.id}')" class="text-red-600 text-xs font-bold px-2 py-1 bg-red-50 rounded-lg">Delete</button>
+            </div>
+            <div class="flex gap-2 mt-2">
+              <button onclick="boostAd('${a.id}', 7)" class="flex-1 bg-yellow-400 text-black text-[11px] font-bold py-1.5 rounded-lg">★ Top 7 Days</button>
+              <button onclick="boostAd('${a.id}', 30)" class="flex-1 bg-orange-400 text-white text-[11px] font-bold py-1.5 rounded-lg">★ Top 30 Days</button>
+              ${top ? `<button onclick="boostAd('${a.id}', 0)" class="bg-gray-200 text-gray-700 text-[11px] font-bold px-2.5 py-1.5 rounded-lg">Remove</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("") : `<p class="text-center text-xs text-gray-500 bg-white p-6 rounded-2xl border">Abhi koi live ad nahi hai.</p>`;
+
+      document.getElementById("admin-banners-list").innerHTML = currentBanners.map(b => `
+        <div class="bg-white rounded-2xl p-3 border flex items-center gap-3 shadow-sm">
+          <img src="${b.imageUrl}" class="w-16 h-12 rounded-lg object-cover shrink-0" />
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold truncate">${b.shopName}</p>
+            <p class="text-[10px] text-gray-500 truncate">${b.offerText}</p>
+          </div>
+          <button onclick="toggleBanner('${b.id}')" class="text-[10px] font-bold px-2 py-1 rounded-lg ${b.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-600'}">
+            ${b.isActive ? 'ON' : 'OFF'}
+          </button>
+          <button onclick="deleteBanner('${b.id}')" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-red-50 text-red-600">Del</button>
+        </div>
+      `).join("");
+    };
+
+    window.approveAd = async function (id) {
+      const a = currentAds.find(x => x.id === id);
+      if (!a) return;
+      a.status = "approved";
+      if (USE_FIREBASE) await fb.updateDoc(fb.doc(db, "ads", id), { status: "approved" });
+      saveLocal();
+      showToast("Ad live ho gaya!");
+      renderAds();
+      renderAdmin();
+    };
+
+    window.boostAd = async function (id, days) {
+      const a = currentAds.find(x => x.id === id);
+      if (!a) return;
+      a.isFeatured = days > 0;
+      a.featuredUntil = days > 0 ? Date.now() + days * 86400000 : null;
+      if (USE_FIREBASE) await fb.updateDoc(fb.doc(db, "ads", id), { isFeatured: a.isFeatured, featuredUntil: a.featuredUntil });
+      saveLocal();
+      showToast(days > 0 ? `Ad ${days} din ke liye TOP par set!` : "Top boost hataya gaya.");
+      renderAds();
+      renderAdmin();
+    };
+
+    window.deleteAd = async function (id) {
+      if (!confirm("Kya is ad ko delete karna hai?")) return;
+      currentAds = currentAds.filter(x => x.id !== id);
+      if (USE_FIREBASE) await fb.deleteDoc(fb.doc(db, "ads", id));
+      saveLocal();
+      showToast("Ad delete ho gaya.");
+      renderAds();
+      renderAdmin();
+    };
+
+    window.addBanner = async function (e) {
+      e.preventDefault();
+      const days = Number(document.getElementById("b-days").value);
+      const b = {
+        shopName: document.getElementById("b-shop").value.trim(),
+        offerText: document.getElementById("b-offer").value.trim(),
+        contactNumber: document.getElementById("b-phone").value.trim(),
+        imageUrl: document.getElementById("b-img").value.trim(),
+        isActive: true,
+        validUntil: Date.now() + days * 86400000
+      };
+      if (USE_FIREBASE) {
+        const ref = await fb.addDoc(fb.collection(db, "banners"), b);
+        b.id = ref.id;
+      } else {
+        b.id = "b_" + Date.now();
+      }
+      currentBanners.unshift(b);
+      saveLocal();
+      e.target.reset();
+      showToast("Top Banner add ho gaya!");
+      renderBanners();
+      renderAdmin();
+    };
+
+    window.toggleBanner = async function (id) {
+      const b = currentBanners.find(x => x.id === id);
+      if (!b) return;
+      b.isActive = !b.isActive;
+      if (USE_FIREBASE) await fb.updateDoc(fb.doc(db, "banners", id), { isActive: b.isActive });
+      saveLocal();
+      renderBanners();
+      renderAdmin();
+    };
+
+    window.deleteBanner = async function (id) {
+      currentBanners = currentBanners.filter(x => x.id !== id);
+      if (USE_FIREBASE) await fb.deleteDoc(fb.doc(db, "banners", id));
+      saveLocal();
+      renderBanners();
+      renderAdmin();
+    };
+
+    // ==================== NAVIGATION & TOAST ====================
+    window.switchView = function (v) {
+      ["home", "post", "admin"].forEach(sec => {
+        document.getElementById(`view-${sec}`).classList.toggle("hidden", sec !== v);
+      });
+      document.getElementById("nav-home").className = `flex flex-col items-center text-[11px] ${v === 'home' ? 'text-indigo-700 font-bold' : 'text-gray-500 font-semibold'}`;
+      document.getElementById("nav-admin").className = `flex flex-col items-center text-[11px] ${v === 'admin' ? 'text-indigo-700 font-bold' : 'text-gray-500 font-semibold'}`;
+      window.scrollTo(0, 0);
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 2800);
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
