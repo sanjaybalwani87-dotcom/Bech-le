@@ -38,7 +38,7 @@
     <!-- ==================== HOME VIEW ==================== -->
     <section id="view-home" class="block">
 
-      <!-- 10-Second Auto-Changing Shop Banner Slider -->
+      <!-- 10-Second Auto-Changing + Swipeable Shop Banner Slider -->
       <div id="banner-section" class="px-3 pt-3">
         <div class="relative overflow-hidden rounded-2xl shadow-md bg-gray-900">
           <div id="banner-track" class="banner-track flex w-full"></div>
@@ -403,7 +403,26 @@
       }
     }
 
-    // ==================== TOP BANNER SLIDER ====================
+    // ==================== TOP BANNER SLIDER (AUTO + SWIPE) ====================
+    let activeBannerCount = 0;
+
+    function startSlideTimer() {
+      if (slideTimer) clearInterval(slideTimer);
+      if (activeBannerCount > 1) {
+        slideTimer = setInterval(() => {
+          slideIndex = (slideIndex + 1) % activeBannerCount;
+          updateSlide(activeBannerCount);
+        }, 10000);
+      }
+    }
+
+    window.goToSlide = function (i) {
+      if (!activeBannerCount) return;
+      slideIndex = (i + activeBannerCount) % activeBannerCount;
+      updateSlide(activeBannerCount);
+      startSlideTimer(); // swipe ya dot tap ke baad 10 sec timer reset
+    };
+
     function renderBanners() {
       const active = currentBanners.filter(b => b.isActive && (!b.validUntil || b.validUntil > Date.now()));
       const section = document.getElementById("banner-section");
@@ -415,11 +434,12 @@
         return;
       }
       section.classList.remove("hidden");
+      activeBannerCount = active.length;
 
       track.innerHTML = active.map(b => `
         <a href="https://wa.me/91${b.contactNumber}?text=${encodeURIComponent('Hello ' + b.shopName + ', maine Bech Le app par aapka offer dekha: ' + b.offerText)}"
-           target="_blank" class="relative w-full shrink-0 block h-40 bg-indigo-950">
-          <img src="${b.imageUrl || window.DEFAULT_BANNER}" onerror="this.src=window.DEFAULT_BANNER" class="w-full h-full object-cover opacity-90" />
+           target="_blank" class="relative w-full shrink-0 block h-40 bg-indigo-950 select-none">
+          <img src="${b.imageUrl || window.DEFAULT_BANNER}" onerror="this.src=window.DEFAULT_BANNER" class="w-full h-full object-cover opacity-90 pointer-events-none" />
           <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-3">
             <span class="text-yellow-300 text-xs font-extrabold uppercase tracking-wide">${b.shopName}</span>
             <p class="text-white text-sm font-bold leading-snug">${b.offerText}</p>
@@ -428,18 +448,36 @@
       `).join("");
 
       dots.innerHTML = active.map((_, i) => `
-        <span class="h-1.5 rounded-full transition-all ${i === 0 ? 'w-5 bg-yellow-400' : 'w-1.5 bg-white/60'}"></span>
+        <button type="button" onclick="event.preventDefault(); goToSlide(${i})"
+          class="h-2 rounded-full transition-all ${i === 0 ? 'w-5 bg-yellow-400' : 'w-2 bg-white/60'}"></button>
       `).join("");
+
+      // Ungli se swipe (touch) support
+      let startX = 0;
+      let isSwiping = false;
+      section.ontouchstart = (e) => {
+        startX = e.touches[0].clientX;
+        isSwiping = false;
+      };
+      section.ontouchmove = (e) => {
+        if (Math.abs(e.touches[0].clientX - startX) > 15) isSwiping = true;
+      };
+      section.ontouchend = (e) => {
+        const diff = startX - e.changedTouches[0].clientX;
+        if (Math.abs(diff) > 40) {
+          goToSlide(diff > 0 ? slideIndex + 1 : slideIndex - 1);
+        }
+      };
+      section.onclick = (e) => {
+        if (isSwiping) {
+          e.preventDefault();
+          isSwiping = false;
+        }
+      };
 
       slideIndex = 0;
       updateSlide(active.length);
-      if (slideTimer) clearInterval(slideTimer);
-      if (active.length > 1) {
-        slideTimer = setInterval(() => {
-          slideIndex = (slideIndex + 1) % active.length;
-          updateSlide(active.length);
-        }, 10000);
-      }
+      startSlideTimer();
     }
 
     function updateSlide(total) {
@@ -448,7 +486,7 @@
       track.style.transform = `translateX(-${slideIndex * 100}%)`;
       for (let i = 0; i < total; i++) {
         if (!dots[i]) continue;
-        dots[i].className = `h-1.5 rounded-full transition-all ${i === slideIndex ? 'w-5 bg-yellow-400' : 'w-1.5 bg-white/60'}`;
+        dots[i].className = `h-2 rounded-full transition-all ${i === slideIndex ? 'w-5 bg-yellow-400' : 'w-2 bg-white/60'}`;
       }
     }
 
